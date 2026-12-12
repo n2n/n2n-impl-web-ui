@@ -32,6 +32,8 @@ use n2n\util\attr\DataSet;
 use n2n\web\http\csp\PolicyDirective;
 use n2n\web\http\csp\PolicySource;
 use n2n\web\http\csp\ContentSecurityPolicy;
+use n2n\web\http\csp\Policy;
+use n2n\web\http\csp\PolicySourceKeyword;
 
 class HtmlProperties {	
 	protected $prependedAttributes;
@@ -50,7 +52,7 @@ class HtmlProperties {
 		$this->prependedAttributes = new DataSet();
 		$this->dataSet = new DataSet();
 		$this->buildContext = new SimpleBuildContext();
-		$this->contentSecurityPolicy = new ContentSecurityPolicy();
+		$this->contentSecurityPolicy = self::createDefaultContentSecurityPolicy();
 	}
 	
 	/**
@@ -276,6 +278,30 @@ class HtmlProperties {
 
 	function getContentSecurityPolicy(): ContentSecurityPolicy {
 		return $this->contentSecurityPolicy;
+	}
+
+	/**
+	 * Policy for a normal html page: resources only from the own origin, no plugins, forms only to the own origin,
+	 * framing only by the own origin and http resources upgraded to https. script-src-elem and style-src-elem
+	 * contain 'self' explicitly, so own scripts and stylesheets stay allowed if hashes of inline code or other
+	 * sources are added to these directives (e.g. by {@see HtmlBuilderMeta}).
+	 *
+	 * <code>default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+	 * upgrade-insecure-requests; script-src-elem 'self'; style-src-elem 'self'</code>
+	 */
+	static function createDefaultContentSecurityPolicy(): ContentSecurityPolicy {
+		$self = PolicySource::createKeyword(PolicySourceKeyword::SELF);
+
+		return new ContentSecurityPolicy([
+			new Policy(PolicyDirective::DEFAULT_SRC, [$self]),
+			new Policy(PolicyDirective::OBJECT_SRC, [PolicySource::createKeyword(PolicySourceKeyword::NONE)]),
+			new Policy(PolicyDirective::BASE_URI, [$self]),
+			new Policy(PolicyDirective::FORM_ACTION, [$self]),
+			new Policy(PolicyDirective::FRAME_ANCESTORS, [$self]),
+			new Policy(PolicyDirective::UPGRADE_INSECURE_REQUESTS),
+			new Policy(PolicyDirective::SCRIPT_SRC_ELEM, [$self]),
+			new Policy(PolicyDirective::STYLE_SRC_ELEM, [$self]),
+		]);
 	}
 	
 	public function registerId($id) {
