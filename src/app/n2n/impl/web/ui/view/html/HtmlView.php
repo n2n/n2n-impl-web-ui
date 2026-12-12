@@ -246,7 +246,10 @@ class HtmlView extends View {
 			$response->serverPush($directive);
 		}
 
-		$response->setContentSecurityPolicy($htmlProperties->getContentSecurityPolicy());
+		// replaces the strict policy set by View::prepareForResponse()
+		if ($this->isContentSecurityPolicyEnabled()) {
+			$response->setContentSecurityPolicy($htmlProperties->getContentSecurityPolicy());
+		}
 
 // 		try {
 // 			$this->htmlProperties->validateForResponse();
