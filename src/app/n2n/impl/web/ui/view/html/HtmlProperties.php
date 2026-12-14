@@ -52,7 +52,7 @@ class HtmlProperties {
 		$this->prependedAttributes = new DataSet();
 		$this->dataSet = new DataSet();
 		$this->buildContext = new SimpleBuildContext();
-		$this->contentSecurityPolicy = self::createDefaultContentSecurityPolicy();
+		$this->contentSecurityPolicy = new ContentSecurityPolicy();
 	}
 	
 	/**

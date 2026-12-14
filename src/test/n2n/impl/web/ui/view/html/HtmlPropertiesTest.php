@@ -15,7 +15,7 @@ class HtmlPropertiesTest extends TestCase {
 
 	function testDefaultContentSecurityPolicy() {
 		$this->assertEquals(ContentSecurityPolicy::HEADER_NAME . ': ' . self::DEFAULT_CSP,
-				(new HtmlProperties())->getContentSecurityPolicy()->toHeaderStr());
+				HtmlProperties::createDefaultContentSecurityPolicy()->toHeaderStr());
 	}
 
 	function testDefaultContentSecurityPolicyCanBeParsed() {
@@ -23,21 +23,33 @@ class HtmlPropertiesTest extends TestCase {
 				ContentSecurityPolicy::parse(self::DEFAULT_CSP)->toHeaderStr());
 	}
 
-	function testSourcesAddedToDefault() {
+	function testContentSecurityPolicyInitiallyEmpty() {
+		$this->assertTrue((new HtmlProperties())->getContentSecurityPolicy()->isEmpty());
+	}
+
+	function testSourcesAdded() {
 		$htmlProperties = new HtmlProperties();
 		$htmlProperties->addContentSecurityPolicyDirective(PolicyDirective::SCRIPT_SRC_ELEM,
 				new PolicySource('https://cdn.example.com'));
 
-		$this->assertEquals(ContentSecurityPolicy::HEADER_NAME . ': ' . str_replace('script-src-elem \'self\'',
-						'script-src-elem \'self\' https://cdn.example.com', self::DEFAULT_CSP),
+		$this->assertEquals(ContentSecurityPolicy::HEADER_NAME . ': script-src-elem https://cdn.example.com',
 				$htmlProperties->getContentSecurityPolicy()->toHeaderStr());
 	}
 
-	function testMergeKeepsDefaultOnce() {
+	function testMerge() {
 		$htmlProperties = new HtmlProperties();
-		$htmlProperties->merge(new HtmlProperties());
+		$htmlProperties->addContentSecurityPolicyDirective(PolicyDirective::SCRIPT_SRC_ELEM,
+				new PolicySource('https://a.example.com'));
+		$other = new HtmlProperties();
+		$other->addContentSecurityPolicyDirective(PolicyDirective::SCRIPT_SRC_ELEM,
+				new PolicySource('https://a.example.com'));
+		$other->addContentSecurityPolicyDirective(PolicyDirective::SCRIPT_SRC_ELEM,
+				new PolicySource('https://b.example.com'));
 
-		$this->assertEquals(ContentSecurityPolicy::HEADER_NAME . ': ' . self::DEFAULT_CSP,
+		$htmlProperties->merge($other);
+
+		$this->assertEquals(ContentSecurityPolicy::HEADER_NAME
+						. ': script-src-elem https://a.example.com https://b.example.com',
 				$htmlProperties->getContentSecurityPolicy()->toHeaderStr());
 	}
 }

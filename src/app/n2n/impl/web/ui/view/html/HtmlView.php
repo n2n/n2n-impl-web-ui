@@ -31,6 +31,7 @@ use n2n\impl\web\dispatch\ui\FormHtmlBuilder;
 use n2n\impl\web\dispatch\ui\AriaFormHtmlBuilder;
 use n2n\web\ui\view\ViewStateListener;
 use n2n\core\module\Module;
+use n2n\core\container\N2nContext;
 use n2n\web\ui\view\ViewCacheControl;
 use n2n\web\ui\BuildContext;
 
@@ -40,6 +41,11 @@ class HtmlView extends View {
 	private $formHtmlBuilder;
 	private $ariaFormHtmlBuilder;
 	protected $imported = false;
+
+	public function __construct(string $scriptPath, string $name, Module $module, N2nContext $n2nContext) {
+		parent::__construct($scriptPath, $name, $module, $n2nContext);
+		$this->setContentSecurityPolicy(HtmlProperties::createDefaultContentSecurityPolicy());
+	}
 
 	/**
 	 * {@inheritDoc}
@@ -86,6 +92,12 @@ class HtmlView extends View {
 		$this->htmlBuilder = null;
 		$this->formHtmlBuilder = null;
 		$this->ariaFormHtmlBuilder = null;
+
+		// the template view is already compiled at this point (see View::bufferContents())
+		$this->getContentSecurityPolicy()->append($this->getHtmlProperties()->getContentSecurityPolicy());
+		if (($templateView = $this->getTemplateView()) instanceof HtmlView) {
+			$this->getContentSecurityPolicy()->append($templateView->getContentSecurityPolicy());
+		}
 
 		if ($contextView !== null) {
 			$contextView->getHtmlProperties()->merge($this->getHtmlProperties());
@@ -221,7 +233,8 @@ class HtmlView extends View {
 				&& isset($data['htmlProperties']) && isset($data['htmlProperties'])
 				&& $data['htmlProperties'] instanceof HtmlProperties);
 
-		$this->htmlProperties = $data['htmlProperties'];
+		$this->setHtmlProperties($data['htmlProperties']);
+		$this->getContentSecurityPolicy()->append($this->htmlProperties->getContentSecurityPolicy());
 		parent::initializeFromCache($data['contents']);
 	}
 
@@ -244,11 +257,6 @@ class HtmlView extends View {
 
 		foreach ($htmlProperties->getServerPushDirectives() as $directive) {
 			$response->serverPush($directive);
-		}
-
-		// replaces the strict policy set by View::prepareForResponse()
-		if ($this->isContentSecurityPolicyEnabled()) {
-			$response->setContentSecurityPolicy($htmlProperties->getContentSecurityPolicy());
 		}
 
 // 		try {
