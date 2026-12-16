@@ -130,12 +130,8 @@ class HtmlUtils {
 	public static function encode($str) {
 		$strHtml = (string) $str;
 		
-		for($i = "a"; $i <= "z"; $i++) {
-			$strHtml = str_replace($i, "&#" . ord($i) . ";", $strHtml);
-		}
-		
-		for($i = "A"; $i <= "Z"; $i++) {
-			$strHtml = str_replace($i, "&#" . ord($i) . ";", $strHtml);
+		foreach ([...range('a', 'z'), ...range('A', 'Z')] as $char) {
+			$strHtml = str_replace($char, '&#' . ord($char) . ';', $strHtml);
 		}
 		
 		$strHtml = str_replace(".", "&#46;", $strHtml);
