@@ -11,7 +11,7 @@ class HtmlPropertiesTest extends TestCase {
 
 	private const DEFAULT_CSP = 'default-src \'self\'; object-src \'none\'; base-uri \'self\'; '
 			. 'form-action \'self\'; frame-ancestors \'self\'; upgrade-insecure-requests; '
-			. 'script-src-elem \'self\'; style-src-elem \'self\'';
+			. 'script-src-elem \'self\'; style-src-elem \'self\'; img-src \'self\'';
 
 	function testDefaultContentSecurityPolicy() {
 		$this->assertEquals(ContentSecurityPolicy::HEADER_NAME . ': ' . self::DEFAULT_CSP,

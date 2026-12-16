@@ -556,7 +556,7 @@ class HtmlBuilderMeta {
 			return $hostName;
 		}
 		
-		return str_replace(array('http://', 'https://', 'mailto:', 'tel:'), '', $url);
+		return rawurldecode(str_replace(array('http://', 'https://', 'mailto:', 'tel:'), '', $url));
 	}
 	
 	/**

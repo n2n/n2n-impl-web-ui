@@ -301,6 +301,7 @@ class HtmlProperties {
 			new Policy(PolicyDirective::UPGRADE_INSECURE_REQUESTS),
 			new Policy(PolicyDirective::SCRIPT_SRC_ELEM, [$self]),
 			new Policy(PolicyDirective::STYLE_SRC_ELEM, [$self]),
+			new Policy(PolicyDirective::IMG_SRC, [$self]),
 		]);
 	}
 	

@@ -36,6 +36,7 @@ use n2n\io\managed\impl\AssetFileManager;
 use n2n\util\type\CastUtils;
 use n2n\io\managed\impl\engine\QualifiedNameBuilder;
 use n2n\util\uri\Path;
+use n2n\web\http\nav\UrlBuilder;
 use n2n\core\VarStore;
 
 class HtmlBuilder {
@@ -229,10 +230,12 @@ class HtmlBuilder {
 	 * @param mixed $murl
 	 * @param mixed $label
 	 * @param array $attrs
+	 * @param string[]|null $allowedSchemes see {@see UrlBuilder::buildUrl()}. Null disables the check.
 	 */
 	public function link($murl, $label = null, ?array $attrs = null, ?string $alternateTagName = null,
-			?array $alternateAttrs = null, bool $required = false) {
-		$this->view->out($this->getLink($murl, $label, $attrs, $alternateTagName, $alternateAttrs, $required));
+			?array $alternateAttrs = null, bool $required = false, ?array $allowedSchemes = UrlBuilder::DEFAULT_ALLOWED_SCHEMES) {
+		$this->view->out($this->getLink($murl, $label, $attrs, $alternateTagName, $alternateAttrs, $required,
+				$allowedSchemes));
 	}
 
 	/**
@@ -242,18 +245,20 @@ class HtmlBuilder {
 	 * @param string|null $alternateTagName
 	 * @param array|null $alternateAttrs
 	 * @param bool $required
+	 * @param string[]|null $allowedSchemes see {@see UrlBuilder::buildUrl()}. Null disables the check.
 	 * @return UiComponent
 	 */
 	public function getLink($murl, $label = null, ?array $attrs = null, ?string $alternateTagName = null,
-			?array $alternateAttrs = null, bool $required = false): UiComponent {
+			?array $alternateAttrs = null, bool $required = false, ?array $allowedSchemes = UrlBuilder::DEFAULT_ALLOWED_SCHEMES): UiComponent {
 		if ($label === null) {
 			$suggestedLabel = null;
-			$murl = $this->view->buildUrlStr($murl, $required, $suggestedLabel);
+			$murl = $this->view->buildUrl($murl, $required, $suggestedLabel, $allowedSchemes);
 			$label = $this->meta->buildLinkLabel($murl, $suggestedLabel);
 		}
 
 		$raw = new HtmlSnippet();
-		$raw->append($this->getLinkStart($murl, $attrs, $alternateTagName, $alternateAttrs, $required));
+		$raw->append($this->getLinkStart($murl, $attrs, $alternateTagName, $alternateAttrs, $required,
+				$allowedSchemes));
 		$raw->append($label);
 		$raw->append($this->getLinkEnd());
 
@@ -268,9 +273,13 @@ class HtmlBuilder {
 		}
 	}
 
+	/**
+	 * @param string[]|null $allowedSchemes see {@see UrlBuilder::buildUrl()}. Null disables the check.
+	 */
 	public function linkStart($murl, ?array $attrs = null, ?string $alternateTagName = null,
-			?array $alternateAttrs = null, bool $required = false) {
-		$this->view->out($this->getLinkStart($murl, $attrs, $alternateTagName, $alternateAttrs, $required));
+			?array $alternateAttrs = null, bool $required = false, ?array $allowedSchemes = UrlBuilder::DEFAULT_ALLOWED_SCHEMES) {
+		$this->view->out($this->getLinkStart($murl, $attrs, $alternateTagName, $alternateAttrs, $required,
+				$allowedSchemes));
 	}
 
 	/**
@@ -284,8 +293,11 @@ class HtmlBuilder {
 		return $attrs;
 	}
 
+	/**
+	 * @param string[]|null $allowedSchemes see {@see UrlBuilder::buildUrl()}. Null disables the check.
+	 */
 	public function getLinkStart($murl, ?array $attrs = null, ?string $alternateTagName = null,
-			?array $alternateAttrs = null, bool $required = false) {
+			?array $alternateAttrs = null, bool $required = false, ?array $allowedSchemes = UrlBuilder::DEFAULT_ALLOWED_SCHEMES) {
 		if ($this->linkStartedData !== null) {
 			throw new UiException('Link already started.');
 		}
@@ -293,7 +305,8 @@ class HtmlBuilder {
 		$href = null;
 		$suggestedLabel = null;
 		if ($murl !== null) {
-			$href = $this->view->buildUrlStr($murl, $required, $suggestedLabel);
+			$href = $this->view->buildUrl($murl, $required, $suggestedLabel, $allowedSchemes);
+			$href = $href === null ? null : (string) $href;
 		}
 
 		$attrs = $this->secureLinkAttrs((array) $attrs);
